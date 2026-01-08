@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Delight Care — Travel Time System</title>
+
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#fff; --text:#0f172a; --muted:#64748b;
+      --border:#e2e8f0; --primary:#0f172a; --primary2:#0b1220;
+      --good:#16a34a; --bad:#dc2626; --warn:#b45309;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+    .wrap{max-width:1180px;margin:0 auto;padding:18px}
+    .app{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:0 12px 28px rgba(15,23,42,.08)}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logoBox{
+      width:48px;height:48px;border-radius:14px;border:1px solid var(--border);
+      background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    }
+    .title{font-weight:900;font-size:16px}
+    .sub{font-size:12px;color:var(--muted);line-height:1.4}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .tab{padding:8px 10px;border:1px solid var(--border);border-radius:999px;background:#fff;font-weight:800;font-size:12px;cursor:pointer}
+    .tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+    .pill{display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:900}
+    .pill.good{background:#dcfce7;color:var(--good)}
+    .pill.bad{background:#fee2e2;color:var(--bad)}
+    .pill.warn{background:#ffedd5;color:var(--warn)}
+
+    .screen{display:none;padding:16px}
+    .screen.active{display:block}
+
+    .card{border:1px solid var(--border);border-radius:16px;padding:14px;background:#fff}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+
+    label{display:block;font-size:11px;color:var(--muted);font-weight:900;margin:10px 0 6px}
+    input,textarea{
+      width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none
+    }
+    input:focus,textarea:focus{border-color:#94a3b8;box-shadow:0 0 0 4px rgba(15,23,42,.10)}
+    textarea{min-height:110px}
+
+    .btn{border:0;border-radius:12px;padding:10px 14px;font-weight:900;cursor:pointer}
+    .btn.primary{background:var(--primary);color:#fff}
+    .btn.primary:hover{background:var(--primary2)}
+    .btn.ghost{background:#fff;border:1px solid var(--border)}
+    .btn.danger{background:#fff;border:1px solid #fecaca;color:var(--bad)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+    .err{color:var(--bad);font-weight:900;font-size:12px}
+    .ok{color:var(--good);font-weight:900;font-size:12px}
+
+    .descBox{
+      border:1px solid var(--border);border-radius:16px;padding:14px;
+      background:#0b1220;color:#e5e7eb;font-size:13px;line-height:1.55;white-space:pre-wrap;
+    }
+
+    .tableWrap{overflow:auto;border:1px solid var(--border);border-radius:16px;background:#fff;margin-top:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:980px}
+    thead th{background:#f8fafc;color:var(--muted);font-size:12px;font-weight:900;text-align:left;padding:12px;border-bottom:1px solid var(--border)}
+    tbody td{padding:12px;border-bottom:1px solid var(--border);vertical-align:top}
+    tbody tr:last-child td{border-bottom:0}
+
+    .out{padding:10px 12px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;font-size:13px}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace}
+
+    /* PRINT / PDF layout */
+    @media print {
+      body{background:#fff}
+      .wrap{max-width:none;padding:0}
+      .app{box-shadow:none;border:0;border-radius:0}
+      .topbar, .nav, #auth, #controlsBar, #tabsBar { display:none !important; }
+      .screen{display:block !important; padding:0 !important;}
+      .card{border:0;border-radius:0;padding:0}
+      .tableWrap{border:0;border-radius:0}
+      table{min-width:0}
+      thead th{background:#fff;color:#111;border-bottom:1px solid #ddd}
+      tbody td{border-bottom:1px solid #eee}
+      .descBox{border:0;background:#fff;color:#111;padding:0}
+      .out{border:1px solid #ddd;background:#fff}
+      #printHeader{display:block !important;}
+    }
+
+    #printHeader{
+      display:none;
+      padding:18px 0 10px 0;
+      border-bottom:2px solid #111;
+      margin-bottom:14px;
+    }
+    #printHeader .phRow{
+      display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;
+    }
+    #printHeader .phTitle{font-size:18px;font-weight:1000}
+    #printHeader .phSub{font-size:12px;color:#333;line-height:1.4}
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <div class="app">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="logoBox" aria-label="Delight Care logo">
+          <!-- ALWAYS WORKS: Inline SVG logo mark -->
+          <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="Delight Care">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="#f59e0b"/>
+                <stop offset="1" stop-color="#f97316"/>
+              </linearGradient>
+            </defs>
+            <path d="M50 9c-10-6-24-4-32 4C10 21 8 35 14 45c7 12 24 16 37 8 12-7 16-24 8-37-2-3-5-6-9-7z" fill="url(#g1)" opacity="0.9"/>
+            <path d="M38 18c-6 3-8 8-8 15 0 7 2 12 8 15 6-3 8-8 8-15 0-7-2-12-8-15z" fill="#0ea5e9" opacity="0.9"/>
+            <path d="M28 22c-5 2-7 6-7 11 0 6 2 9 7 11 5-2 7-6 7-11 0-6-2-9-7-11z" fill="#38bdf8" opacity="0.9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title">Delight Care & Support Services — Travel Time System</div>
+          <div class="sub" id="subtitle">Sign in to create and submit daily travel records.</div>
+        </div>
+      </div>
+
+      <div class="nav" id="tabsBar" style="display:none;">
+        <button class="tab active" data-go="day">Day Setup</button>
+        <button class="tab" data-go="rota">Rota</button>
+        <button class="tab" data-go="report">Report</button>
+        <button class="tab" data-go="records">Records</button>
+        <span class="pill warn" id="rolePill">CARER</span>
+        <button class="btn ghost" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+
+    <!-- AUTH SCREEN -->
+    <div class="screen active" id="auth">
+      <div class="card">
+        <b>Sign in</b>
+        <div class="sub">Carers sign in to record daily rota and generate council evidence (demo saves in this browser).</div>
+
+        <div class="grid">
+          <div>
+            <label>Email / Username</label>
+            <input id="loginUser" placeholder="e.g., carer@delightcare.co.uk"/>
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="loginPass" type="password" placeholder="Enter password"/>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn primary" id="loginBtn">Sign in</button>
+          <span class="err" id="loginErr"></span>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
+
+        <b>Sign up (Carer)</b>
+        <div class="sub">Create a carer account.</div>
+
+        <div class="grid">
+          <div>
+            <label>Full name</label>
+            <input id="suName" placeholder="e.g., Jannat Tasnim Shethe"/>
+          </div>
+          <div>
+            <label>Date of birth</label>
+            <input id="suDob" type="date"/>
+          </div>
+          <div>
+            <label>Email / Username</label>
+            <input id="suUser" placeholder="e.g., carer@delightcare.co.uk"/>
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="suPass" type="password" placeholder="Create password"/>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn ghost" id="signupBtn">Create account</button>
+          <span class="err" id="signupErr"></span>
+          <span class="ok" id="signupOk"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="screen" id="appScreen">
+      <div class="card" style="margin-bottom:14px;">
+        <b>Description</b>
+        <div class="descBox" id="descBox"></div>
+      </div>
+
+      <!-- Print Header (only visible on print) -->
+      <div id="printHeader">
+        <div class="phRow">
+          <div>
+            <div class="phTitle">Delight Care — Travel Time Evidence</div>
+            <div class="phSub" id="phDesc"></div>
+          </div>
+          <div class="phSub">
+            <div><b>Carer:</b> <span id="phCarer"></span></div>
+            <div><b>DOB:</b> <span id="phDob"></span></div>
+            <div><b>Date:</b> <span id="phDate"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day Setup -->
+      <div class="screen active" id="day">
+        <div class="card">
+          <b>Day Setup</b>
+          <div class="grid">
+            <div>
+              <label>Date</label>
+              <input id="workDate" type="date"/>
+            </div>
+            <div>
+              <label>Notes (optional)</label>
+              <input id="workNotes" placeholder="e.g., Cardiff Council / additional notes"/>
+            </div>
+          </div>
+          <div class="row" id="controlsBar">
+            <button class="btn primary" id="toRota">Create rota</button>
+            <span class="err" id="dayErr"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rota -->
+      <div class="screen" id="rota">
+        <div class="card">
+          <b>Rota Builder</b>
+          <div class="sub">Add all visits for the day. Enter: visit time + client name + postcode.</div>
+
+          <div class="row" id="controlsBar2">
+            <button class="btn ghost" id="addVisit">+ Add appointment</button>
+            <button class="btn danger" id="clearVisits">Clear</button>
+            <button class="btn primary" id="calc">Calculate</button>
+            <span class="err" id="rotaErr"></span>
+            <span class="ok" id="rotaOk"></span>
+          </div>
+
+          <div class="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:150px;">Visit time</th>
+                  <th style="width:260px;">Client name</th>
+                  <th style="width:220px;">Postcode</th>
+                  <th style="width:120px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="visitsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="row">
+            <button class="btn ghost" id="backToDay">Back</button>
+            <button class="btn primary" id="toReport">Go to report</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report -->
+      <div class="screen" id="report">
+        <div class="card">
+          <b>Daily Report</b>
+          <div class="sub">Travel is zero if break applies (gap > 30 mins). Break is rounded to 30-minute blocks.</div>
+
+          <div class="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>From (time • client • postcode)</th>
+                  <th>To (time • client • postcode)</th>
+                  <th style="width:120px;">Gap mins</th>
+                  <th style="width:120px;">Travel mins</th>
+                  <th style="width:140px;">Break mins</th>
+                  <th style="width:120px;">Arrival time</th>
+                </tr>
+              </thead>
+              <tbody id="reportBody"></tbody>
+            </table>
+          </div>
+
+          <div class="row" style="justify-content:space-between;">
+            <div class="row" style="margin:0;">
+              <div class="out"><b>Total travel:</b> <span id="totalTravel">0</span> mins</div>
+              <div class="out"><b>Total break:</b> <span id="totalBreak">0</span> mins</div>
+            </div>
+            <div class="row" style="margin:0;">
+              <button class="btn primary" id="save">Save record</button>
+              <button class="btn ghost" id="exportCsv">Export CSV</button>
+              <button class="btn ghost" id="print">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <button class="btn ghost" id="backToRota">Back</button>
+            <span class="err" id="reportErr"></span>
+            <span class="ok" id="reportOk"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records -->
+      <div class="screen" id="records">
+        <div class="card">
+          <b>Records</b>
+          <div class="sub" id="recordsHint">Carers see their own submissions. Admin sees and can amend all submissions.</div>
+
+          <div class="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Carer</th>
+                  <th style="width:140px;">Travel mins</th>
+                  <th style="width:140px;">Break mins</th>
+                  <th style="width:260px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recordsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="row">
+            <button class="btn ghost" id="backHome">Back</button>
+            <button class="btn danger" id="wipe" style="display:none;">Delete all saved (admin)</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   BACKEND-LIKE CONSTANTS
+   (Hidden from UI)
+   ========================= */
+const K_USERS   = "dc_users_v2";
+const K_SESSION = "dc_session_v2";
+const K_RECORDS = "dc_records_v2";
+
+// Admin credentials requested (not shown in UI)
+const ADMIN_USERNAME = "admin";
+const ADMIN_PASSWORD = "12345";
+
+/* =========================
+   CONFIG (edit anytime)
+   ========================= */
+/* =========================
+   CONFIG (edit anytime)
+   ========================= */
+
+
+
+
+/* =========================
+   RULES CORE (default)
+   ========================= */
+window.DC_RULES = {
+  // Default travel rule (placeholder). You can override at bottom without touching the main code.
+  travelRule(fromPc, toPc){
+    // Example default: same district -> 5 else 8
+    const d1 = getDistrict(fromPc), d2 = getDistrict(toPc);
+    if(!d1 || !d2) return 0;
+    if(d1 === d2) return 5;
+    return 8;
+  },
+
+  // Break rule requested:
+  // If gap > 30 minutes => break is rounded to 30-min blocks; travel must be 0
+  breakRule(gapMinutes){
+    if(gapMinutes <= 30) return 0;
+    // Round to nearest 30 minutes (0.5 hour increments)
+    // Examples: 65 -> 60, 85 -> 90
+    return Math.round(gapMinutes / 30) * 30;
+  },
+
+  // Whether break applies (used to force travel=0)
+  isBreak(gapMinutes){
+    return gapMinutes > 30;
+  }
+};
+
+/* =========================
+   OVERRIDE ENGINE
+   ========================= */
+window.DC_OVERRIDES = {
+  apply(patch){
+    if(!patch || typeof patch !== "object") return;
+    Object.keys(patch).forEach(k=>{
+      if(k in window.DC_RULES) window.DC_RULES[k] = patch[k];
+    });
+  }
+};
+
+/* =========================
+   HELPERS (do not change)
+   ========================= */
+function loadJSON(k, fallback){
+  try{ return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); }
+  catch{ return fallback; }
+}
+function saveJSON(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+function setSession(sess){ saveJSON(K_SESSION, sess); }
+function getSession(){ return loadJSON(K_SESSION, null); }
+function clearSession(){ localStorage.removeItem(K_SESSION); }
+function loadRecords(){ return loadJSON(K_RECORDS, []); }
+function saveRecords(list){ saveJSON(K_RECORDS, list); }
+
+function normPC(x){ return String(x||"").toUpperCase().trim().replace(/[^A-Z0-9]/g,""); }
+function getDistrict(pc){
+  const x = normPC(pc);
+  const prefix = x.slice(0,2);
+  const rest = x.slice(2);
+  const digits = rest.match(/^\d{1,2}/);
+  return digits ? (prefix + digits[0]) : prefix;
+}
+function toMins(t){
+  const parts = String(t||"").split(":");
+  if(parts.length !== 2) return NaN;
+  const h = Number(parts[0]), m = Number(parts[1]);
+  if(!Number.isFinite(h) || !Number.isFinite(m)) return NaN;
+  return h*60 + m;
+}
+function minsToHHMM(mins){
+  const hh = String(Math.floor(mins/60)).padStart(2,"0");
+  const mm = String(mins%60).padStart(2,"0");
+  return `${hh}:${mm}`;
+}
+function addMinutes(time, mins){
+  const base = toMins(time);
+  if(!Number.isFinite(base)) return "";
+  return minsToHHMM(base + mins);
+}
+
+/* =========================
+   UI NAV
+   ========================= */
+const authScreen = document.getElementById("auth");
+const appScreen  = document.getElementById("appScreen");
+const tabsBar    = document.getElementById("tabsBar");
+const tabs = Array.from(document.querySelectorAll(".tab"));
+const subtitle = document.getElementById("subtitle");
+
+function go(id){
+  const screens = Array.from(appScreen.querySelectorAll(".screen"));
+  tabs.forEach(t=>t.classList.toggle("active", t.dataset.go === id));
+  screens.forEach(s=>s.classList.toggle("active", s.id === id));
+  subtitle.textContent =
+    id === "day" ? "Set date and notes for the day." :
+    id === "rota" ? "Add visits: time + client name + postcode." :
+    id === "report" ? "Review results, save, export or print." :
+    "View submitted records.";
+}
+tabs.forEach(t=>t.addEventListener("click", ()=>go(t.dataset.go)));
+
+/* =========================
+   INIT DESCRIPTION
+   ========================= */
+document.getElementById("descBox").textContent = DC_CONFIG.descriptionText;
+
+/* =========================
+   AUTH LOGIC
+   ========================= */
+function ensureAdmin(){
+  const users = loadJSON(K_USERS, []);
+  const hasAdmin = users.some(u=>u.role==="admin" && u.username===ADMIN_USERNAME);
+  if(!hasAdmin){
+    users.push({ id:"u_admin", role:"admin", name:"Admin", dob:"", username:ADMIN_USERNAME, password:ADMIN_PASSWORD });
+    saveJSON(K_USERS, users);
+  }
+}
+ensureAdmin();
+
+function showApp(session){
+  authScreen.classList.remove("active");
+  authScreen.style.display = "none";
+  appScreen.classList.add("active");
+  appScreen.style.display = "block";
+  tabsBar.style.display = "flex";
+
+  const rolePill = document.getElementById("rolePill");
+  rolePill.textContent = session.role.toUpperCase();
+  rolePill.className = "pill " + (session.role==="admin" ? "warn" : "good");
+
+  document.getElementById("wipe").style.display = (session.role==="admin") ? "inline-flex" : "none";
+  document.getElementById("recordsHint").textContent =
+    session.role==="admin"
+      ? "Admin view: see all submissions."
+      : "Carer view: see only your submissions.";
+
+  const d = new Date().toISOString().slice(0,10);
+  document.getElementById("workDate").value = document.getElementById("workDate").value || d;
+
+  refreshRecordsTable();
+  go("day");
+}
+function showAuth(){
+  authScreen.classList.add("active");
+  authScreen.style.display = "block";
+  appScreen.classList.remove("active");
+  appScreen.style.display = "none";
+  tabsBar.style.display = "none";
+  subtitle.textContent = "Sign in to create and submit daily travel records.";
+}
+
+document.getElementById("loginBtn").addEventListener("click", ()=>{
+  document.getElementById("loginErr").textContent = "";
+  const u = document.getElementById("loginUser").value.trim();
+  const p = document.getElementById("loginPass").value;
+  if(!u || !p){ document.getElementById("loginErr").textContent="Enter username and password."; return; }
+
+  const users = loadJSON(K_USERS, []);
+  const user = users.find(x=>x.username===u && x.password===p);
+  if(!user){ document.getElementById("loginErr").textContent="Invalid login."; return; }
+
+  const session = { userId:user.id, role:user.role, username:user.username, name:user.name, dob:user.dob || "" };
+  setSession(session);
+  showApp(session);
+});
+
+document.getElementById("signupBtn").addEventListener("click", ()=>{
+  document.getElementById("signupErr").textContent="";
+  document.getElementById("signupOk").textContent="";
+
+  const name = document.getElementById("suName").value.trim();
+  const dob  = document.getElementById("suDob").value;
+  const user = document.getElementById("suUser").value.trim();
+  const pass = document.getElementById("suPass").value;
+
+  if(!name || !dob || !user || !pass){
+    document.getElementById("signupErr").textContent="Fill all fields.";
+    return;
+  }
+
+  const users = loadJSON(K_USERS, []);
+  if(users.some(x=>x.username===user)){
+    document.getElementById("signupErr").textContent="Username already exists.";
+    return;
+  }
+  const id = "u_" + Date.now();
+  users.push({ id, role:"carer", name, dob, username:user, password:pass });
+  saveJSON(K_USERS, users);
+  document.getElementById("signupOk").textContent="Account created. You can sign in now.";
+});
+
+document.getElementById("logoutBtn").addEventListener("click", ()=>{
+  clearSession();
+  showAuth();
+});
+
+const sess = getSession();
+if(sess) showApp(sess); else showAuth();
+
+
+<button id="methodBtn" class="secondary-btn">
+  Travel Time Calculation Methodology
+</button>
+
+
+
+/* =========================
+   DAY / ROTA
+   ========================= */
+const workDate = document.getElementById("workDate");
+const workNotes = document.getElementById("workNotes");
+const dayErr = document.getElementById("dayErr");
+const visitsBody = document.getElementById("visitsBody");
+const rotaErr = document.getElementById("rotaErr");
+const rotaOk = document.getElementById("rotaOk");
+
+document.getElementById("toRota").addEventListener("click", ()=>{
+  dayErr.textContent="";
+  if(!workDate.value){ dayErr.textContent="Please select date."; return; }
+  go("rota");
+  if(visitsBody.children.length===0) addVisitRow("07:00");
+});
+
+document.getElementById("backToDay").addEventListener("click", ()=>go("day"));
+document.getElementById("toReport").addEventListener("click", ()=>go("report"));
+document.getElementById("backToRota").addEventListener("click", ()=>go("rota"));
+document.getElementById("backHome").addEventListener("click", ()=>go("day"));
+
+function addVisitRow(defaultTime="07:00", client="", postcode=""){
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input type="time" value="${defaultTime}" data-time/></td>
+    <td><input type="text" value="${client}" placeholder="Client name" data-client/></td>
+    <td><input type="text" value="${postcode}" placeholder="e.g., CF242NN" data-pc/></td>
+    <td><button class="btn ghost" type="button" data-remove>Remove</button></td>
+  `;
+  tr.querySelector("[data-remove]").addEventListener("click", ()=>tr.remove());
+  visitsBody.appendChild(tr);
+}
+
+document.getElementById("addVisit").addEventListener("click", ()=>{
+  const rows = Array.from(visitsBody.querySelectorAll("tr"));
+  let next="07:00";
+  if(rows.length){
+    const last = rows[rows.length-1].querySelector("[data-time]").value || "07:00";
+    const m = toMins(last);
+    next = Number.isFinite(m) ? minsToHHMM(m+15) : "07:00";
+  }
+  addVisitRow(next);
+});
+
+document.getElementById("clearVisits").addEventListener("click", ()=>{
+  visitsBody.innerHTML="";
+  rotaErr.textContent=""; rotaOk.textContent="";
+  reportBody.innerHTML="";
+  totalTravel.textContent="0";
+  totalBreak.textContent="0";
+  currentComputed = null;
+  addVisitRow("07:00");
+});
+
+/* =========================
+   CALCULATE / REPORT
+   ========================= */
+const reportBody = document.getElementById("reportBody");
+const totalTravel = document.getElementById("totalTravel");
+const totalBreak  = document.getElementById("totalBreak");
+const reportErr = document.getElementById("reportErr");
+const reportOk  = document.getElementById("reportOk");
+
+let currentComputed = null;
+
+function renderReport(report){
+  reportBody.innerHTML="";
+  for(const r of report){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.fromTime} • ${r.fromClient} • <span class="mono">${r.fromPc}</span></td>
+      <td>${r.toTime} • ${r.toClient} • <span class="mono">${r.toPc}</span></td>
+      <td>${r.gap}</td>
+      <td>${r.travel}</td>
+      <td>${r.breakMins}</td>
+      <td class="mono">${r.arrival}</td>
+    `;
+    reportBody.appendChild(tr);
+  }
+}
+
+document.getElementById("calc").addEventListener("click", ()=>{
+  rotaErr.textContent=""; rotaOk.textContent="";
+  reportErr.textContent=""; reportOk.textContent="";
+  reportBody.innerHTML=""; totalTravel.textContent="0"; totalBreak.textContent="0";
+  currentComputed = null;
+
+  const rows = Array.from(visitsBody.querySelectorAll("tr")).map(tr=>{
+    const time = tr.querySelector("[data-time]").value;
+    const client = tr.querySelector("[data-client]").value.trim();
+    const pc = normPC(tr.querySelector("[data-pc]").value);
+    return { time, timeM: toMins(time), client, pc };
+  });
+
+  if(rows.length < 2){ rotaErr.textContent="Add at least 2 appointments."; return; }
+
+  const invalid = rows.filter(r=>!r.time || !Number.isFinite(r.timeM) || !r.client || !r.pc).length;
+  if(invalid){ rotaErr.textContent="Each row needs time + client name + postcode."; return; }
+
+  rows.sort((a,b)=>a.timeM-b.timeM);
+
+  const report = [];
+  let tSum=0, bSum=0;
+
+  for(let i=0;i<rows.length-1;i++){
+    const a=rows[i], b=rows[i+1];
+    const gap = b.timeM - a.timeM;
+
+    const isBreak = window.DC_RULES.isBreak(gap);
+    const travel = isBreak ? 0 : window.DC_RULES.travelRule(a.pc, b.pc);
+    const breakMins = isBreak ? window.DC_RULES.breakRule(gap) : 0;
+
+    const arrival = addMinutes(a.time, travel);
+
+    tSum += travel;
+    bSum += breakMins;
+
+    report.push({
+      fromTime:a.time, fromClient:a.client, fromPc:a.pc,
+      toTime:b.time,   toClient:b.client,   toPc:b.pc,
+      gap, travel, breakMins, arrival
+    });
+  }
+
+  totalTravel.textContent=String(tSum);
+  totalBreak.textContent=String(bSum);
+  renderReport(report);
+
+  currentComputed = { visits: rows, report, totalTravel:tSum, totalBreak:bSum };
+
+  rotaOk.textContent="Calculated successfully.";
+  go("report");
+
+  // Populate print header data
+  const session = getSession();
+  document.getElementById("phDesc").textContent = DC_CONFIG.descriptionText;
+  document.getElementById("phCarer").textContent = session?.name || session?.username || "";
+  document.getElementById("phDob").textContent = session?.dob || "";
+  document.getElementById("phDate").textContent = workDate.value || "";
+});
+
+/* =========================
+   SAVE / EXPORT / PRINT
+   ========================= */
+document.getElementById("save").addEventListener("click", ()=>{
+  reportErr.textContent=""; reportOk.textContent="";
+  const session = getSession();
+  if(!session){ reportErr.textContent="Session expired. Please sign in again."; return; }
+  if(!currentComputed){ reportErr.textContent="Calculate first."; return; }
+
+  const rec = {
+    id: "rec_" + Date.now(),
+    createdAt: new Date().toISOString(),
+    workDate: workDate.value,
+    workNotes: workNotes.value.trim(),
+    carerId: session.userId,
+    carerName: session.name || session.username,
+    carerDob: session.dob || "",
+    visits: currentComputed.visits,
+    report: currentComputed.report,
+    totalTravel: currentComputed.totalTravel,
+    totalBreak: currentComputed.totalBreak
+  };
+
+  const list = loadRecords();
+  list.unshift(rec);
+  saveRecords(list);
+
+  reportOk.textContent="Saved successfully.";
+  refreshRecordsTable();
+  go("records");
+});
+
+document.getElementById("exportCsv").addEventListener("click", ()=>{
+  if(!currentComputed){ reportErr.textContent="Calculate first."; return; }
+  const session = getSession();
+  downloadCSV({
+    workDate: workDate.value || "record",
+    carerName: session?.name || session?.username || "carer",
+    report: currentComputed.report,
+    totalTravel: currentComputed.totalTravel,
+    totalBreak: currentComputed.totalBreak
+  });
+});
+
+document.getElementById("print").addEventListener("click", ()=>{
+  // Ensure header filled
+  const session = getSession();
+  document.getElementById("phDesc").textContent = DC_CONFIG.descriptionText;
+  document.getElementById("phCarer").textContent = session?.name || session?.username || "";
+  document.getElementById("phDob").textContent = session?.dob || "";
+  document.getElementById("phDate").textContent = workDate.value || "";
+  window.print();
+});
+
+function downloadCSV(rec){
+  const header = ["carer","date","from_time","from_client","from_postcode","to_time","to_client","to_postcode","gap_mins","travel_mins","break_mins","arrival_time"];
+  const lines = [header.join(",")];
+
+  for(const r of rec.report){
+    lines.push([
+      rec.carerName,
+      rec.workDate,
+      r.fromTime, r.fromClient, r.fromPc,
+      r.toTime,   r.toClient,   r.toPc,
+      r.gap, r.travel, r.breakMins, r.arrival
+    ].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(","));
+  }
+  lines.push(`"TOTALS","","","","","","","","","${rec.totalTravel}","${rec.totalBreak}",""`);
+
+  const blob = new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `delight_travel_${rec.workDate}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* =========================
+   RECORDS VIEW
+   ========================= */
+const recordsBody = document.getElementById("recordsBody");
+
+function refreshRecordsTable(){
+  const session = getSession();
+  if(!session) return;
+
+  const list = loadRecords();
+  const view = (session.role==="admin") ? list : list.filter(r=>r.carerId===session.userId);
+
+  recordsBody.innerHTML="";
+  for(const rec of view){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${rec.workDate || ""}</td>
+      <td>${rec.carerName || ""}</td>
+      <td>${rec.totalTravel}</td>
+      <td>${rec.totalBreak}</td>
+      <td>
+        <button class="btn ghost" data-open="${rec.id}">Open</button>
+        <button class="btn ghost" data-csv="${rec.id}">CSV</button>
+        ${session.role==="admin" ? `<button class="btn danger" data-del="${rec.id}">Delete</button>` : ""}
+      </td>
+    `;
+    recordsBody.appendChild(tr);
+  }
+
+  recordsBody.querySelectorAll("[data-open]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const id = btn.getAttribute("data-open");
+      const rec = loadRecords().find(r=>r.id===id);
+      if(!rec) return;
+
+      // Load day
+      workDate.value = rec.workDate || "";
+      workNotes.value = rec.workNotes || "";
+
+      // Load rota
+      visitsBody.innerHTML="";
+      for(const v of rec.visits){
+        addVisitRow(v.time, v.client, v.pc);
+      }
+
+      // Load report
+      renderReport(rec.report);
+      totalTravel.textContent = String(rec.totalTravel);
+      totalBreak.textContent  = String(rec.totalBreak);
+      currentComputed = { visits: rec.visits, report: rec.report, totalTravel: rec.totalTravel, totalBreak: rec.totalBreak };
+
+      // Print header
+      document.getElementById("phDesc").textContent = DC_CONFIG.descriptionText;
+      document.getElementById("phCarer").textContent = rec.carerName || "";
+      document.getElementById("phDob").textContent = rec.carerDob || "";
+      document.getElementById("phDate").textContent = rec.workDate || "";
+
+      go("report");
+    });
+  });
+
+  recordsBody.querySelectorAll("[data-csv]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const id = btn.getAttribute("data-csv");
+      const rec = loadRecords().find(r=>r.id===id);
+      if(!rec) return;
+      downloadCSV({ workDate: rec.workDate, carerName: rec.carerName, report: rec.report, totalTravel: rec.totalTravel, totalBreak: rec.totalBreak });
+    });
+  });
+
+  recordsBody.querySelectorAll("[data-del]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const session = getSession();
+      if(session?.role!=="admin") return;
+      const id = btn.getAttribute("data-del");
+      const list2 = loadRecords().filter(r=>r.id!==id);
+      saveRecords(list2);
+      refreshRecordsTable();
+    });
+  });
+}
+
+document.getElementById("wipe").addEventListener("click", ()=>{
+  const session = getSession();
+  if(session?.role!=="admin") return;
+  saveRecords([]);
+  refreshRecordsTable();
+});
+
+/* =========================
+   Start on correct screen
+   ========================= */
+function boot(){
+  const session = getSession();
+  if(session){
+    // ensure role pills etc:
+    const rolePill = document.getElementById("rolePill");
+    rolePill.textContent = session.role.toUpperCase();
+    rolePill.className = "pill " + (session.role==="admin" ? "warn" : "good");
+    document.getElementById("wipe").style.display = (session.role==="admin") ? "inline-flex" : "none";
+    showApp(session);
+  } else {
+    showAuth();
+  }
+}
+boot();
+</script>
+
+<!--
+=========================================================
+OVERRIDES AREA (PASTE NEW CHANGES HERE IN FUTURE)
+You will NEVER edit the main code again.
+Just paste your new rules below and refresh the page.
+=========================================================
+-->
+<script>
+/* === OVERRIDES START ===
+DC_OVERRIDES.apply({
+  travelRule(fromPc, toPc){
+    // your new travel logic here
+    return 8;
+  },
+  isBreak(gapMinutes){
+    // if council changes break threshold
+    return gapMinutes > 30;
+  },
+  breakRule(gapMinutes){
+    // your new break rounding logic
+    return Math.round(gapMinutes/30)*30;
+  }
+});
+=== OVERRIDES END === */
+</script>
+
+</body>
+</html>
+
+
+
+<script>
+/* ===== Delight Care Methodology Button + Modal (PASTE AT END) ===== */
+(function () {
+  // 1) Inject CSS (so modal is hidden + professional)
+  const css = `
+  .dc-method-btn{
+    margin-top:10px;
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid #d1d5db;
+    background:#fff;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .dc-method-btn:hover{ background:#f8fafc; }
+
+  .dc-modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:99999;
+    padding:18px;
+  }
+  .dc-modal.is-open{ display:flex; }
+
+  .dc-modal-card{
+    width:min(780px, 96vw);
+    background:#fff;
+    border-radius:14px;
+    padding:18px 18px 14px;
+    box-shadow:0 22px 55px rgba(0,0,0,.25);
+    border:1px solid #e5e7eb;
+    font-family:Arial, sans-serif;
+  }
+  .dc-modal-card h3{
+    margin:0 0 10px;
+    font-size:16px;
+    font-weight:900;
+    color:#0f172a;
+  }
+  .dc-modal-card .dc-sub{
+    margin:0 0 12px;
+    font-size:12px;
+    color:#475569;
+    line-height:1.5;
+  }
+  .dc-modal-card ul{
+    margin:0;
+    padding-left:18px;
+    font-size:13px;
+    line-height:1.65;
+    color:#0f172a;
+  }
+  .dc-modal-card li{ margin:8px 0; }
+  .dc-modal-actions{
+    display:flex;
+    gap:10px;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    border-top:1px solid #e5e7eb;
+    padding-top:12px;
+  }
+  .dc-stamp{
+    font-size:12px;
+    color:#64748b;
+  }
+  .dc-close-btn{
+    padding:10px 14px;
+    border-radius:10px;
+    border:1px solid #e5e7eb;
+    background:#0f172a;
+    color:#fff;
+    font-weight:900;
+    cursor:pointer;
+  }
+  .dc-close-btn:hover{ background:#0b1220; }
+  `;
+
+  // Avoid duplicate style injection
+  if (!document.getElementById("dcMethodStyle")) {
+    const style = document.createElement("style");
+    style.id = "dcMethodStyle";
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  // 2) Remove any old/duplicate modal blocks you pasted before (so it doesn't show on page)
+  const old = document.getElementById("methodModal");
+  if (old) old.remove();
+
+  // 3) Create Modal (overlay)
+  if (!document.getElementById("dcMethodModal")) {
+    const modal = document.createElement("div");
+    modal.id = "dcMethodModal";
+    modal.className = "dc-modal";
+    modal.innerHTML = `
+      <div class="dc-modal-card" role="dialog" aria-modal="true" aria-labelledby="dcMethodTitle">
+        <h3 id="dcMethodTitle">Travel Time Calculation Statement (Council Evidence)</h3>
+        <p class="dc-sub">
+          This statement explains how Delight Care calculates travel time for audit and verification purposes.
+        </p>
+
+        <ul>
+          <li>
+            <b>Purpose:</b>
+            This system provides a structured and auditable method for recording estimated travel time between consecutive care visits, supporting Council monitoring and payroll verification.
+          </li>
+
+          <li>
+            <b>Methodology:</b>
+            Travel time is calculated using an ideal and standardised estimate between two postcodes, based on local operational data and typical working patterns.
+          </li>
+
+          <li>
+            <b>Visit scheduling:</b>
+            The time gap between visits must not be interpreted as travel time, as visit schedules are commissioned and fixed by the Local Authority and may include non-travel periods.
+          </li>
+
+          <li>
+            <b>Local allocation principle:</b>
+            Where possible, carers are allocated visits in close proximity to their home area to support efficient service delivery and continuity of care.
+          </li>
+
+          <li>
+            <b>Break time assessment:</b>
+            Any gap exceeding <b>45 minutes</b> between consecutive visits is classified as rest/break time in line with workforce wellbeing and regulatory expectations.
+          </li>
+
+          <li>
+            <b>Travel exclusion during breaks:</b>
+            Where a gap is classified as break time, travel minutes are recorded as <b>0</b> and are not treated as payable travel.
+          </li>
+
+          <li>
+            <b>Regulatory compliance:</b>
+            This approach supports CIW expectations by preventing rest periods being misclassified as travel time and by supporting fair working conditions for care staff.
+          </li>
+        </ul>
+
+        <div class="dc-modal-actions">
+          <div class="dc-stamp">
+            Version 1.0 • Internal policy statement
+          </div>
+          <button type="button" class="dc-close-btn" id="dcMethodClose">Close</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  // 4) Create the button under "Create account"
+  function injectButton() {
+    // Find the "Create account" button (text-based search)
+    const buttons = Array.from(document.querySelectorAll("button"));
+    const createBtn = buttons.find(b => (b.textContent || "").trim().toLowerCase() === "create account");
+    if (!createBtn) return false;
+
+    // Avoid duplicates
+    if (document.getElementById("dcMethodBtn")) return true;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "dcMethodBtn";
+    btn.className = "dc-method-btn";
+    btn.textContent = "Travel Time Calculation Statement (Council Evidence)";
+
+    // Insert right after Create account button
+    createBtn.insertAdjacentElement("afterend", btn);
+
+    // Wire open
+    btn.addEventListener("click", () => {
+      document.getElementById("dcMethodModal")?.classList.add("is-open");
+    });
+
+    return true;
+  }
+
+  // Try now, and retry a few times because some pages build elements after load
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    if (injectButton() || tries > 30) clearInterval(t);
+  }, 250);
+
+  // 5) Close handlers
+  document.addEventListener("click", (e) => {
+    const modal = document.getElementById("dcMethodModal");
+    if (!modal) return;
+
+    // Close button
+    if (e.target && e.target.id === "dcMethodClose") modal.classList.remove("is-open");
+
+    // Click outside card closes modal
+    if (e.target === modal) modal.classList.remove("is-open");
+  });
+
+  // ESC closes modal
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.getElementById("dcMethodModal")?.classList.remove("is-open");
+    }
+  });
+})();
+</script>
+
+
+<script>
+/* ===== DC Text Cleanup Patch (paste at end) ===== */
+(function(){
+  function cleanText(){
+    // 1) Rename the injected methodology button text (remove "Council Evidence")
+    const btn = document.getElementById("dcMethodBtn");
+    if(btn) btn.textContent = "Travel Time Calculation Statement";
+
+    // 2) Rename the modal title
+    const title = document.getElementById("dcMethodTitle");
+    if(title) title.textContent = "Travel Time Calculation Statement";
+
+    // 3) Replace any visible "council evidence" wording across the page
+    // (case-insensitive)
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    const toChange = [];
+    while(walker.nextNode()){
+      const n = walker.currentNode;
+      if(n.nodeValue && /council evidence/i.test(n.nodeValue)) toChange.push(n);
+    }
+    for(const n of toChange){
+      n.nodeValue = n.nodeValue
+        .replace(/council evidence/ig, "audit record")
+        .replace(/generate audit record/ig, "generate travel record");
+    }
+
+    // 4) Remove the "demo saves in this browser" type helper line under Sign in
+    // We do this safely by hiding ONLY the small helper text immediately under "Sign in".
+    const signInHeading = Array.from(document.querySelectorAll("h2,h3,h4,div,strong"))
+      .find(el => (el.textContent || "").trim().toLowerCase() === "sign in");
+
+    if(signInHeading){
+      // Find nearest paragraph/small text right after sign in heading
+      const parent = signInHeading.parentElement;
+      if(parent){
+        // Hide first small/paragraph line in that section if it contains "carers sign in"
+        const candidates = parent.querySelectorAll("p,small,div");
+        for(const c of candidates){
+          const t = (c.textContent || "").trim().toLowerCase();
+          if(t.includes("carers sign in") || t.includes("demo saves") || t.includes("council evidence")){
+            c.style.display = "none";
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Run now + after load (because UI may render later)
+  cleanText();
+  window.addEventListener("load", cleanText);
+  setTimeout(cleanText, 500);
+  setTimeout(cleanText, 1500);
+})();
+</script>
+
